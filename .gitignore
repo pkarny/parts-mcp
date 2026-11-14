@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+deploy/inventree/.env
+deploy/inventree/inventree-data/
+tests/fixtures/
+dist/
+.DS_Store
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/.cc-writes/
