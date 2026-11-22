@@ -16,7 +16,7 @@ TME API v2 ◄─tme_lookup_mpns / tme_search / tme_parameters (match each line 
                                       │
             tme_quote  ── MOQ, multiples, price breaks, stock, status flags
                                       │
-            tme_export_quickbuy ──► orders/<name>.txt  ──► tme.eu Quick Buy ──► cart (you check out)
+            tme_export_quickbuy ──► orders/<name>.csv  ──► tme.eu Quick Buy ──► cart (you check out)
                                       │
    after delivery: inv_receive ──► InvenTree (part + TME supplier part + MPN + stock item)
 ```
@@ -35,7 +35,7 @@ try anything else. You upload the generated file in Quick Buy, review it, and ch
 | `tme_parameters` | Technical parameters, to confirm generic passives |
 | `tme_products`, `tme_prices_stock`, `tme_delivery`, `tme_alternatives`, `tme_datasheets` | Details, live stock and your prices, delivery estimates, substitutes, documents |
 | `tme_quote` | Prices a list the way TME will sell it: rounds to MOQ and multiples, applies price tiers, moves to the next price break when that costs no more, and flags stock shortages and statuses like `NOT_IN_OFFER` |
-| `tme_export_quickbuy` | Writes a `SYMBOL;QTY` file for Quick Buy and an optional review CSV. Never overwrites an existing file |
+| `tme_export_quickbuy` | Writes `<name>.csv` for Quick Buy (`SYMBOL;QTY` per line, no header, LF, the same shape as TME's own cart export) and an optional `<name>-review.csv` for you to read. Upload only the first one. Never overwrites an existing file |
 | `inv_check_bom` | Checks BOM lines against stock: exact matches by TME symbol or MPN; value+package lines only return candidates for you to confirm |
 | `inv_find`, `inv_structure` | Finds parts, lists locations and categories |
 | `inv_receive` | Books a delivery: creates the part, TME supplier part and manufacturer part if missing, then adds a stock item (`qty` 0 creates only the part cards, no stock). Dry run by default; `confirm=true` also needs `INVENTREE_ALLOW_WRITE=1` |

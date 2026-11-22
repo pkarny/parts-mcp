@@ -381,27 +381,34 @@ def _safe_name(name: str) -> str:
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False))
 def tme_export_quickbuy(lines: list[dict], name: str, review_rows: list[dict] | None = None) -> dict:
-    """Write a TME Quick Buy file ("SYMBOL;QTY" per line) into PARTS_EXPORT_DIR.
+    """Write a TME Quick Buy file into PARTS_EXPORT_DIR: "SYMBOL;QTY" per line, no header,
+    LF line endings, extension .csv (byte-for-byte the shape of TME's own cart export).
 
-    Upload it at tme.eu -> Quick Buy -> "Upload products from file", review, then
-    "Add to cart". Optionally also writes review_rows (list of dicts) as <name>-review.csv.
+    Upload only this file at tme.eu -> Quick Buy -> "Upload products from file", review, then
+    "Add to cart". Optionally also writes review_rows (list of dicts) as <name>-review.csv,
+    which is for you to read and must NOT be uploaded.
     Existing files are never overwritten (a timestamp is appended).
     """
     try:
         S.export_dir.mkdir(parents=True, exist_ok=True)
         base = _safe_name(name)
         stamp = datetime.now().strftime("%Y%m%d-%H%M")
-        txt = S.export_dir / f"{base}.txt"
+        txt = S.export_dir / f"{base}.csv"
         if txt.exists():
-            txt = S.export_dir / f"{base}-{stamp}.txt"
+            txt = S.export_dir / f"{base}-{stamp}.csv"
         merged: dict[str, int] = {}
         for ln in lines:
             qty = int(ln.get("qty") or ln.get("order_qty") or 0)
             if qty > 0:
                 merged[str(ln["symbol"]).strip()] = merged.get(str(ln["symbol"]).strip(), 0) + qty
         content = "".join(f"{s};{q}\n" for s, q in merged.items())
-        txt.write_text(content, encoding="utf-8")
-        result: dict[str, Any] = {"quickbuy_file": str(txt), "lines": len(merged), "content": content}
+        txt.write_bytes(content.encode("utf-8"))  # exact bytes: no newline translation, no BOM
+        result: dict[str, Any] = {
+            "quickbuy_file": str(txt),
+            "lines": len(merged),
+            "content": content,
+            "note": "Upload only quickbuy_file on tme.eu Quick Buy. The review file (if any) is for reading, not for upload.",
+        }
         if review_rows:
             csv_path = txt.with_name(txt.stem + "-review.csv")
             keys: list[str] = []

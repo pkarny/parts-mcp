@@ -1,6 +1,7 @@
 """TME client + tools against a mock of the v2 API (shapes from developers.tme.eu/openapi.json)."""
 
 import base64
+from pathlib import Path
 from urllib.parse import parse_qs
 
 import httpx
@@ -137,10 +138,22 @@ def test_export_quickbuy(tmp_path, monkeypatch):
     r1 = server.tme_export_quickbuy([{"symbol": "NTR4101PT1G", "qty": 5}, {"symbol": "NTR4101PT1G", "order_qty": 5},
                                      {"symbol": "X", "qty": 0}], "necklace v1", review_rows=[{"symbol": "NTR4101PT1G", "refs": ["Q1", "Q2"]}])
     assert open(r1["quickbuy_file"]).read() == "NTR4101PT1G;10\n"
-    assert r1["quickbuy_file"].endswith("necklace-v1.txt")
+    assert r1["quickbuy_file"].endswith("necklace-v1.csv")
     assert "Q1, Q2" in open(r1["review_file"]).read()
+    assert "not for upload" in r1["note"]
     r2 = server.tme_export_quickbuy([{"symbol": "A", "qty": 1}], "necklace v1")
     assert r2["quickbuy_file"] != r1["quickbuy_file"]  # never overwrites
+
+
+def test_export_quickbuy_matches_tme_cart_export_byte_for_byte(tmp_path, monkeypatch):
+    """tests/data/tme_quickbuy_example.csv is TME's own cart export (Quick Buy cart -> CSV export)
+    of three products: `SYMBOL;QTY`, LF, no header, no BOM."""
+    example = (Path(__file__).parent / "data" / "tme_quickbuy_example.csv").read_bytes()
+    monkeypatch.setattr(server.S, "export_dir", tmp_path)
+    res = server.tme_export_quickbuy(
+        [{"symbol": "CL10A105KB8NNNC", "qty": 100}, {"symbol": "CL10A106MQ8NNNC", "qty": 50},
+         {"symbol": "KPTF-1616RGBC13", "qty": 50}], "example")
+    assert Path(res["quickbuy_file"]).read_bytes() == example
 
 
 def test_token_refresh_on_401(mock_tme):

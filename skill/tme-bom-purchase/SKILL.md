@@ -68,7 +68,9 @@ they already have, or book a delivery into their InvenTree inventory. It relies 
    manufacturer, unit price, line total, flags. Put decisions first, then the net total. Wait
    for approval or changes.
 9. `tme_export_quickbuy(lines, name="<project>-<yyyy-mm-dd>", review_rows=<the table>)`. Report
-   both file paths.
+   both file paths and say which one to upload: only `<name>.csv` (`SYMBOL;QTY` lines). The
+   `-review.csv`, the `bom_read` output and any BOM CSV are not Quick Buy files; TME reads their
+   first column as symbols and rejects every line.
 10. **Filling the cart**
     - Default: the user goes to tme.eu → Quick Buy → "Upload products from a file" (or "Paste a
       list" with the file content) → checks the list → "Add to cart".
