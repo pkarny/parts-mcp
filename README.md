@@ -1,5 +1,8 @@
 # TME-Inventory (`parts-mcp`)
 
+> **Unofficial hobby project. Not affiliated with, endorsed by or supported by TME.**
+> No warranty, no responsibility for how it is used. See the [Disclaimer](#disclaimer).
+
 A local [MCP](https://modelcontextprotocol.io) server that lets Claude (Desktop / Cowork / Claude Code)
 turn a KiCad BOM into a checked, priced **TME Quick Buy file**, and keep a local **InvenTree**
 inventory, so you don't buy parts you already have.
@@ -123,6 +126,29 @@ The InvenTree test was run against InvenTree 1.7.2 (API v570).
 - [Gitii/tme-mcp](https://github.com/Gitii/tme-mcp) (MIT): a TME-only MCP server (search, prices,
   stock), Docker-first. This project adds BOM reading, quoting, Quick Buy export and inventory.
 - InvenTree: https://docs.inventree.org
+
+## Disclaimer
+
+This is an independent hobby project, maintained on a best-effort basis. It is **not affiliated with,
+endorsed by, sponsored by or supported by Transfer Multisort Elektronik Sp. z o.o. ("TME")**. TME and
+tme.eu are names of their respective owner and are used here only to describe what the software
+talks to.
+
+- **Public API only.** The server calls TME's publicly documented developer API with credentials that
+  you create yourself on developers.tme.eu. It does not scrape the shop, bypass any protection or
+  place orders. You are responsible for reading and following the
+  [TME API Terms and Conditions](https://developers.tme.eu/pdfs/en/terms_2026-07-01.pdf) (the version
+  dated 2026-07-01 at the time of writing), for the use you make of the data, and for keeping your
+  API token and secret private.
+- **TME data.** Data powered by TME.eu Data – no guarantee of data accuracy. All intellectual property
+  rights to content obtained via the API belong to TME, its subsidiaries, the manufacturers of the goods
+  and/or other creators and owners. Prices, stock, MOQs and product details can be wrong or out of
+  date: check the Quick Buy file and the cart on tme.eu before you pay. `inv_receive` stores this
+  notice in the notes of the parts and TME supplier parts it creates (existing records are not changed).
+- **No warranty, no liability.** The software is provided "as is", without warranty of any kind. The
+  author accepts no responsibility or liability for how you use it, including orders and purchasing
+  decisions, incorrect or outdated data, suspension or blocking of your TME API access, or changes
+  made to your InvenTree database (also see the [LICENSE](LICENSE)).
 
 ## License
 

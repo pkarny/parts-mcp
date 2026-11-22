@@ -9,7 +9,7 @@ import uuid
 import pytest
 
 from parts_mcp import server
-from parts_mcp.inventree import InvenTreeClient, InvenTreeError
+from parts_mcp.inventree import TME_ATTRIBUTION, InvenTreeClient, InvenTreeError
 
 URL = os.environ.get("INVENTREE_TEST_URL")
 TOKEN = os.environ.get("INVENTREE_TEST_TOKEN")
@@ -46,6 +46,12 @@ def test_receive_then_find_then_check_bom(rw):
     res = done["results"][0]
     assert any("created part" in a for a in res["actions"])
     assert any("created supplier part" in a for a in res["actions"])
+
+    # TME attribution must really be stored by this InvenTree version (TME API terms 8.7, 8.8)
+    part = rw.get(f"/api/part/{res['part_id']}/")
+    assert TME_ATTRIBUTION in (part.get("notes") or ""), "part notes missing the TME attribution"
+    sp = rw.get(f"/api/company/part/{res['supplier_part_id']}/")
+    assert TME_ATTRIBUTION in (sp.get("notes") or ""), "supplier part notes missing the TME attribution"
 
     # second delivery of the same symbol reuses part + supplier part
     again = server.inv_receive([{**item, "qty": 50}], confirm=True)["results"][0]
