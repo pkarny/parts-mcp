@@ -27,6 +27,9 @@ TME_ATTRIBUTION = (
 )
 
 
+ATTRIBUTION_NOTE_TITLE = "TME data attribution"
+
+
 def _results(data: Any) -> list[dict]:
     if isinstance(data, dict) and "results" in data:
         return data["results"]
@@ -223,25 +226,59 @@ class InvenTreeClient:
         ]
 
     # -------------------------------------------------------------- receive
-    def _post_with_attribution(self, path: str, payload: dict, actions: list[str], what: str) -> Any:
-        """POST a record that holds TME data, with the TME attribution in its notes.
+    def add_attribution_note(self, model_type: str, model_id: int) -> bool:
+        """Store the TME attribution as a note on a record (InvenTree 1.7+: separate Note model).
 
-        If this InvenTree rejects the notes field, create the record without it and say so,
-        instead of failing the whole delivery.
+        Returns True if a note was created, False if the record already had it.
+        """
+        rows = _results(self.get("/api/note/", model_type=model_type, model_id=model_id))
+        if any(r.get("content") == TME_ATTRIBUTION for r in rows):
+            return False
+        self.request(
+            "POST",
+            "/api/note/",
+            json={
+                "model_type": model_type,
+                "model_id": model_id,
+                "title": ATTRIBUTION_NOTE_TITLE,
+                "content": TME_ATTRIBUTION,
+                "primary": not any(r.get("primary") for r in rows),  # don't take over the user's own primary note
+            },
+        )
+        return True
+
+    def _post_with_attribution(self, path: str, payload: dict, actions: list[str], what: str, model_type: str) -> Any:
+        """POST a record that holds TME data and store the TME attribution with it.
+
+        Older InvenTree versions have a `notes` field on the record. InvenTree 1.7 has no such
+        field (DRF drops the unknown key without an error) and keeps notes in /api/note/, so the
+        attribution is checked in the response and added as a note when it didn't arrive.
+        If neither way works, the record is still created and the actions say so.
         """
         try:
-            return self.request("POST", path, json={**payload, "notes": TME_ATTRIBUTION})
+            created = self.request("POST", path, json={**payload, "notes": TME_ATTRIBUTION})
         except InvenTreeError as e:
             if "notes" not in str(e):
                 raise
-            actions.append(f"InvenTree rejected notes on the {what}; TME attribution not stored")
-            return self.request("POST", path, json=payload)
+            created = self.request("POST", path, json=payload)
+        if isinstance(created, dict) and created.get("notes") == TME_ATTRIBUTION:
+            return created
+        try:
+            if self.add_attribution_note(model_type, created["pk"]):
+                actions.append(f"added TME attribution note to the {what}")
+        except InvenTreeError as e:
+            actions.append(f"TME attribution not stored on the {what}: {str(e)[:150]}")
+        return created
 
     def receive_item(self, item: dict, *, tme_url: str | None = None) -> dict:
-        """Create part / supplier part / manufacturer part when missing, then a stock item."""
+        """Create part / supplier part / manufacturer part when missing, then a stock item.
+
+        qty 0 (or missing) creates the part cards only and books no stock, e.g. to prepare
+        the parts of a BOM before they are bought.
+        """
         sku = (item.get("tme_symbol") or "").strip()
         mpn = (item.get("mpn") or "").strip()
-        qty = float(item["qty"])
+        qty = float(item.get("qty") or 0)
         actions: list[str] = []
 
         supplier = self.supplier_id(create=True)
@@ -267,7 +304,7 @@ class InvenTreeClient:
             if item.get("category_id"):
                 payload["category"] = int(item["category_id"])
             if sku or item.get("description"):  # content that came from TME
-                part_id = self._post_with_attribution("/api/part/", payload, actions, "part")["pk"]
+                part_id = self._post_with_attribution("/api/part/", payload, actions, "part", "part.part")["pk"]
             else:
                 part_id = self.request("POST", "/api/part/", json=payload)["pk"]
             actions.append(f"created part {part_id} '{name}'")
@@ -301,8 +338,12 @@ class InvenTreeClient:
             }
             if mp_id:
                 payload["manufacturer_part"] = mp_id
-            sp = self._post_with_attribution("/api/company/part/", payload, actions, "supplier part")
+            sp = self._post_with_attribution("/api/company/part/", payload, actions, "supplier part", "company.supplierpart")
             actions.append(f"created supplier part {sp['pk']} (TME {sku})")
+
+        if qty <= 0:
+            actions.append("no stock booked (qty 0): part card only")
+            return {"part_id": part_id, "supplier_part_id": (sp or {}).get("pk"), "actions": actions}
 
         stock_payload: dict[str, Any] = {"part": part_id, "quantity": qty}
         if sp:

@@ -38,7 +38,7 @@ try anything else. You upload the generated file in Quick Buy, review it, and ch
 | `tme_export_quickbuy` | Writes a `SYMBOL;QTY` file for Quick Buy and an optional review CSV. Never overwrites an existing file |
 | `inv_check_bom` | Checks BOM lines against stock: exact matches by TME symbol or MPN; value+package lines only return candidates for you to confirm |
 | `inv_find`, `inv_structure` | Finds parts, lists locations and categories |
-| `inv_receive` | Books a delivery: creates the part, TME supplier part and manufacturer part if missing, then adds a stock item. Dry run by default; `confirm=true` also needs `INVENTREE_ALLOW_WRITE=1` |
+| `inv_receive` | Books a delivery: creates the part, TME supplier part and manufacturer part if missing, then adds a stock item (`qty` 0 creates only the part cards, no stock). Dry run by default; `confirm=true` also needs `INVENTREE_ALLOW_WRITE=1` |
 
 ## Setup (macOS)
 
@@ -118,7 +118,9 @@ INVENTREE_TEST_URL=http://127.0.0.1:8000 INVENTREE_TEST_TOKEN=... uv run pytest 
 ```
 
 The TME mock follows the shapes in TME's OpenAPI v2 spec (`https://developers.tme.eu/openapi.json`).
-The InvenTree test was run against InvenTree 1.7.2 (API v570).
+The InvenTree tests ran against InvenTree 1.7.2 and 1.7.3 (API v570). The token's InvenTree user needs
+roles for part, part_category, stock, stock_location and purchase_order (supplier and manufacturer
+parts count as purchase_order); a user without a group gets 403 on every endpoint.
 
 ## References and prior art
 
@@ -144,7 +146,9 @@ talks to.
   rights to content obtained via the API belong to TME, its subsidiaries, the manufacturers of the goods
   and/or other creators and owners. Prices, stock, MOQs and product details can be wrong or out of
   date: check the Quick Buy file and the cart on tme.eu before you pay. `inv_receive` stores this
-  notice in the notes of the parts and TME supplier parts it creates (existing records are not changed).
+  notice as a note on the parts and TME supplier parts it creates (existing records are not changed).
+  InvenTree 1.7 keeps notes in a separate Note model (`/api/note/`) instead of a `notes` field on the
+  record, and the tool uses that endpoint.
 - **No warranty, no liability.** The software is provided "as is", without warranty of any kind. The
   author accepts no responsibility or liability for how you use it, including orders and purchasing
   decisions, incorrect or outdated data, suspension or blocking of your TME API access, or changes

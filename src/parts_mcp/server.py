@@ -497,6 +497,7 @@ def inv_receive(items: list[dict], confirm: bool = False) -> dict:
              order number), "keywords"? , "value"?, "package"?, "kind"?}]
     Creates the part, the TME supplier part and the manufacturer part when missing
     (matched by TME symbol, then MPN), then adds a stock item. Needs INVENTREE_ALLOW_WRITE=1.
+    With qty 0 (or no qty) only the part cards are created and no stock is booked.
     New parts and supplier parts get the TME data attribution in their notes (TME API terms 8.7, 8.8).
     """
     try:

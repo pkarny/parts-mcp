@@ -47,11 +47,13 @@ def test_receive_then_find_then_check_bom(rw):
     assert any("created part" in a for a in res["actions"])
     assert any("created supplier part" in a for a in res["actions"])
 
-    # TME attribution must really be stored by this InvenTree version (TME API terms 8.7, 8.8)
-    part = rw.get(f"/api/part/{res['part_id']}/")
-    assert TME_ATTRIBUTION in (part.get("notes") or ""), "part notes missing the TME attribution"
-    sp = rw.get(f"/api/company/part/{res['supplier_part_id']}/")
-    assert TME_ATTRIBUTION in (sp.get("notes") or ""), "supplier part notes missing the TME attribution"
+    # TME attribution must really be stored by this InvenTree version (TME API terms 8.7, 8.8).
+    # InvenTree 1.7 keeps notes in /api/note/ (parts and supplier parts have no `notes` field).
+    assert not any("attribution not stored" in a for a in res["actions"]), res["actions"]
+    for model_type, model_id in (("part.part", res["part_id"]), ("company.supplierpart", res["supplier_part_id"])):
+        notes = rw.get("/api/note/", model_type=model_type, model_id=model_id)
+        rows = notes["results"] if isinstance(notes, dict) else notes
+        assert any(n["content"] == TME_ATTRIBUTION for n in rows), f"{model_type} {model_id} lacks the TME attribution"
 
     # second delivery of the same symbol reuses part + supplier part
     again = server.inv_receive([{**item, "qty": 50}], confirm=True)["results"][0]
