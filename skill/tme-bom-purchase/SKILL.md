@@ -20,8 +20,10 @@ they already have, or book a delivery into their InvenTree inventory. It relies 
 4. **Use the current design files.** Prefer `.kicad_sch` (or the generator script's fresh output)
    over old `.net` / CSV exports. If an export is older than the schematic, or the values disagree,
    say so and use the newer source.
-5. Present money as **net** with the currency the tools return, and mention that VAT and shipping
-   come on top.
+5. Present money with the currency **and the price type** the tools return (`price_type` in
+   `tme_quote` and `tme_prices_stock`: NET or GROSS). Never call a price net unless the tool says
+   NET. A TME account can return GROSS prices (VAT included), as the first Rev A order did; the
+   invoice confirmed it. Shipping comes on top in both cases.
 
 ## Procedure: BOM → cart
 
@@ -65,8 +67,8 @@ they already have, or book a delivery into their InvenTree inventory. It relies 
    - Optionally pass `max_extra_cost_per_line` (e.g. 1–2 PLN) if the user likes stocking up on
      cheap passives.
 8. **Review table for the user**: line, refs, need, in stock, buy qty, TME symbol, MPN,
-   manufacturer, unit price, line total, flags. Put decisions first, then the net total. Wait
-   for approval or changes.
+   manufacturer, unit price, line total, flags. Put decisions first, then the total with its
+   price type (NET or GROSS). Wait for approval or changes.
 9. `tme_export_quickbuy(lines, name="<project>-<yyyy-mm-dd>", review_rows=<the table>)`. Report
    both file paths and say which one to upload: only `<name>.csv` (`SYMBOL;QTY` lines). The
    `-review.csv`, the `bom_read` output and any BOM CSV are not Quick Buy files; TME reads their
@@ -87,9 +89,10 @@ they already have, or book a delivery into their InvenTree inventory. It relies 
 2. `inv_structure` → ask where each group of parts is stored (suggest one location per order
    if the user doesn't care).
 3. `inv_receive(items, confirm=false)` with `tme_symbol`, `mpn`, `manufacturer`, `description`,
-   `qty` (what actually arrived), `location_id`, `unit_price`, `currency`, `batch` = TME order
-   number, and `value` / `package` / `kind` from the BOM line (these become keywords, so generic
-   passives can be found next time).
+   `qty` (what actually arrived), `location_id`, `unit_price` (as invoiced, and say whether it is
+   GROSS or NET; use the invoice's prices instead of the quote's when you have it), `currency`,
+   `batch` = TME order number, and `value` / `package` / `kind` from the BOM line (these become
+   keywords, so generic passives can be found next time).
 4. Show the plan: new parts vs existing parts topped up. After the user says yes, run
    `confirm=true`. If writing is disabled, tell them to set `INVENTREE_ALLOW_WRITE=1` and
    restart the server.
