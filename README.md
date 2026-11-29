@@ -1,7 +1,8 @@
-# TME-Inventory (`parts-mcp`)
+# `parts-mcp` - KiCAD to TME cart and InvenTree inventory 
 
 > **Unofficial hobby project. Not affiliated with, endorsed by or supported by TME.**
 > No warranty, no responsibility for how it is used. See the [Disclaimer](#disclaimer).
+> **WARNING** This MCP was FULLY vibe-coded. Later tested on my own setup (with success).
 
 A local [MCP](https://modelcontextprotocol.io) server that lets Claude (Desktop / Cowork / Claude Code)
 turn a KiCad BOM into a checked, priced **TME Quick Buy file**, and keep a local **InvenTree**
