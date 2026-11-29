@@ -102,12 +102,16 @@ Claude Code alternative: `claude mcp add parts -- uv --directory /path/to/parts-
 - Mark unpopulated parts **DNP** or exclude them from the BOM. Test points, contact pads, solder
   wire pads and mounting holes are excluded automatically and listed under `excluded`.
 
-## InvenTree on Proxmox
+## InvenTree
 
-See [`deploy/inventree/PROXMOX.md`](deploy/inventree/PROXMOX.md). It covers a Debian LXC with the
-upstream docker-compose stack (PostgreSQL, Redis, Caddy). `setup.sh` installs Docker, generates
-secrets, sets PLN as the default currency, creates the TME supplier and prints the API token for
-the `.env`.
+The `inv_*` tools are optional. They work with an InvenTree server that you run yourself; this
+repo doesn't include a deployment, so install it with [InvenTree's own instructions](https://docs.inventree.org).
+Then create an API token for the user that parts-mcp should act as, and put `INVENTREE_URL` and
+`INVENTREE_TOKEN` in the `.env`.
+
+That user needs roles for part, part_category, stock, stock_location and purchase_order (supplier
+and manufacturer parts count as purchase_order); a user without a group gets 403 on every endpoint.
+The TME supplier company is created on the first `inv_receive` if it doesn't exist yet.
 
 ## Development
 
@@ -118,9 +122,8 @@ INVENTREE_TEST_URL=http://127.0.0.1:8000 INVENTREE_TEST_TOKEN=... uv run pytest 
 ```
 
 The TME mock follows the shapes in TME's OpenAPI v2 spec (`https://developers.tme.eu/openapi.json`).
-The InvenTree tests ran against InvenTree 1.7.2 and 1.7.3 (API v570). The token's InvenTree user needs
-roles for part, part_category, stock, stock_location and purchase_order (supplier and manufacturer
-parts count as purchase_order); a user without a group gets 403 on every endpoint.
+The InvenTree tests ran against InvenTree 1.7.2 and 1.7.3 (API v570), with a token whose user has
+the roles listed under [InvenTree](#inventree).
 
 ## References and prior art
 

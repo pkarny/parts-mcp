@@ -22,8 +22,7 @@ they already have, or book a delivery into their InvenTree inventory. It relies 
    say so and use the newer source.
 5. Present money with the currency **and the price type** the tools return (`price_type` in
    `tme_quote` and `tme_prices_stock`: NET or GROSS). Never call a price net unless the tool says
-   NET. A TME account can return GROSS prices (VAT included), as the first Rev A order did; the
-   invoice confirmed it. Shipping comes on top in both cases.
+   NET. Some TME accounts return GROSS prices (VAT included). Shipping comes on top in both cases.
 
 ## Procedure: BOM → cart
 
